@@ -87,6 +87,8 @@ public actor WorkerManager {
     private let uploadService: UploadService
     private var metricsWorker: MetricsWorker
     private var reviewAttachmentsWorker: ReviewAttachmentsWorker
+    private var releaseNotesWorker: ReleaseNotesWorker
+    private var simulatorWorker: SimulatorWorker
 
     /// Direct initialization with dependencies for tests and custom embedding.
     /// - Parameters:
@@ -136,6 +138,8 @@ public actor WorkerManager {
         self.promotedPurchasesWorker = await PromotedPurchasesWorker(httpClient: dependencies.httpClient, uploadService: self.uploadService)
         self.metricsWorker = await MetricsWorker(httpClient: dependencies.httpClient)
         self.reviewAttachmentsWorker = await ReviewAttachmentsWorker(httpClient: dependencies.httpClient, uploadService: self.uploadService)
+        self.releaseNotesWorker = await ReleaseNotesWorker(httpClient: dependencies.httpClient)
+        self.simulatorWorker = SimulatorWorker()
     }
 
     /// Convenience factory method for production use.
@@ -267,7 +271,9 @@ public actor WorkerManager {
             WorkerDescriptor(key: "ppo", enabledKeys: ["ppo"], prefixes: ["ppo_"], getTools: { await self.getProductPageOptimizationTools() }, handle: { try await self.productPageOptimizationWorker.handleTool($0) }),
             WorkerDescriptor(key: "promoted", enabledKeys: ["promoted"], prefixes: ["promoted_"], getTools: { await self.getPromotedPurchasesTools() }, handle: { try await self.promotedPurchasesWorker.handleTool($0) }),
             WorkerDescriptor(key: "metrics", enabledKeys: ["metrics"], prefixes: ["metrics_"], getTools: { await self.getMetricsTools() }, handle: { try await self.metricsWorker.handleTool($0) }),
-            WorkerDescriptor(key: "review_attachments", enabledKeys: ["review_attachments"], prefixes: ["review_attachments_"], getTools: { await self.getReviewAttachmentsTools() }, handle: { try await self.reviewAttachmentsWorker.handleTool($0) })
+            WorkerDescriptor(key: "review_attachments", enabledKeys: ["review_attachments"], prefixes: ["review_attachments_"], getTools: { await self.getReviewAttachmentsTools() }, handle: { try await self.reviewAttachmentsWorker.handleTool($0) }),
+            WorkerDescriptor(key: "release_notes", enabledKeys: ["release_notes"], prefixes: ["release_notes_"], getTools: { await self.getReleaseNotesTools() }, handle: { try await self.releaseNotesWorker.handleTool($0) }),
+            WorkerDescriptor(key: "simulator", enabledKeys: ["simulator"], prefixes: ["simulator_"], getTools: { await self.getSimulatorTools() }, handle: { try await self.simulatorWorker.handleTool($0) })
         ]
     }
     
@@ -404,6 +410,8 @@ public actor WorkerManager {
         self.promotedPurchasesWorker = await PromotedPurchasesWorker(httpClient: dependencies.httpClient, uploadService: self.uploadService)
         self.metricsWorker = await MetricsWorker(httpClient: dependencies.httpClient)
         self.reviewAttachmentsWorker = await ReviewAttachmentsWorker(httpClient: dependencies.httpClient, uploadService: self.uploadService)
+        self.releaseNotesWorker = await ReleaseNotesWorker(httpClient: dependencies.httpClient)
+        self.simulatorWorker = SimulatorWorker()
 
         print("Workers reinitialized successfully", to: &standardError)
     }
@@ -600,5 +608,15 @@ public actor WorkerManager {
 
     private func getReviewAttachmentsTools() async -> [Tool] {
         return await reviewAttachmentsWorker.getTools()
+    }
+
+    /// Get tools from release notes worker
+    private func getReleaseNotesTools() async -> [Tool] {
+        return await releaseNotesWorker.getTools()
+    }
+
+    /// Get tools from simulator worker
+    private func getSimulatorTools() async -> [Tool] {
+        return await simulatorWorker.getTools()
     }
 }
